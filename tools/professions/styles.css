@@ -231,6 +231,54 @@ svg {
   transform: scale(0.96);
 }
 
+.sparkle-layer {
+  position: fixed;
+  z-index: 400;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.sparkle-burst {
+  position: absolute;
+}
+
+.sparkle {
+  position: absolute;
+  width: var(--sparkle-size);
+  height: var(--sparkle-size);
+  background: var(--sparkle-color);
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+  animation: sparkle-flight 850ms cubic-bezier(0.12, 0.65, 0.25, 1) both;
+}
+
+.sparkle--dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 7px var(--sparkle-color);
+  clip-path: none;
+}
+
+@keyframes sparkle-flight {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--sparkle-mid-x)), calc(-50% + var(--sparkle-mid-y))) scale(1);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sparkle-x)), calc(-50% + var(--sparkle-y))) scale(0.1) rotate(var(--sparkle-rotation));
+  }
+}
+
 .list-button {
   display: flex;
   min-height: 44px;

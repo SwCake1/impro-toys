@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f7f2" />
-    <meta name="description" content="150 профессий для импровизации. Случайный порядок, счётчик и никаких повторов в одном круге." />
+    <meta name="description" content="250 профессий для импровизации. Случайный порядок, счётчик и никаких повторов в одном круге." />
     <title>Профессии — инструменты для импровизации</title>
     <link rel="stylesheet" href="../../shared/styles.css" />
     <link rel="stylesheet" href="./styles.css" />
@@ -26,7 +26,7 @@
 
     <main class="workspace">
       <section class="profession-stage" aria-label="Случайная профессия">
-        <p class="counter" id="counter" aria-label="Показано 0 из 150">00 <span>/ 150</span></p>
+        <p class="counter" id="counter" aria-label="Показано 0 из 250">00 <span>/ 250</span></p>
         <div class="profession-space">
           <h2 class="profession-name" id="profession-name">Профессии</h2>
         </div>
@@ -47,7 +47,7 @@
 
     <dialog class="professions-dialog" id="professions-dialog" aria-labelledby="list-title">
       <div class="dialog-header">
-        <h2 id="list-title">Все профессии <span id="list-total">150</span></h2>
+        <h2 id="list-title">Все профессии <span id="list-total">250</span></h2>
         <button class="icon-button" id="close-list" type="button" aria-label="Закрыть список" autofocus>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
@@ -62,5 +62,6 @@
         <p class="empty-search" id="empty-search" hidden>Ничего не найдено</p>
       </div>
     </dialog>
+    <div class="sparkle-layer" id="sparkle-layer" aria-hidden="true"></div>
   </body>
 </html>

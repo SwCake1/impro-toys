@@ -15,6 +15,7 @@
   const listTotal = document.querySelector("#list-total");
   const searchStatus = document.querySelector("#search-status");
   const emptySearch = document.querySelector("#empty-search");
+  const sparkleLayer = document.querySelector("#sparkle-layer");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const measureContext = document.createElement("canvas").getContext("2d");
   const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -24,7 +25,7 @@
   let current = "";
   let soundEnabled = Boolean(AudioContext);
   let audioContext;
-  let clickBuffer;
+  let activeChime;
   let nameAnimation;
   let counterAnimation;
   const seen = new Set();
@@ -56,6 +57,15 @@
     name.style.fontSize = `${baseSize * scale}px`;
   }
 
+  function stopChime() {
+    if (!activeChime) return;
+
+    const now = audioContext.currentTime;
+    activeChime.volume.gain.setTargetAtTime(0, now, 0.012);
+    for (const tone of activeChime.tones) tone.stop(now + 0.05);
+    activeChime = null;
+  }
+
   async function playSound(action = "next") {
     if (!soundEnabled) return;
 
@@ -64,46 +74,46 @@
       if (audioContext.state === "suspended") await audioContext.resume();
       if (!soundEnabled || audioContext.state !== "running") return;
 
-      // A soft, dry typewriter tap with a short pitched tail.
-      if (!clickBuffer) {
-        clickBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 0.045, audioContext.sampleRate);
-        const samples = clickBuffer.getChannelData(0);
-        for (let index = 0; index < samples.length; index += 1) {
-          samples[index] = (Math.random() * 2 - 1) * Math.exp(-index / (samples.length * 0.13));
-        }
-      }
-
       const now = audioContext.currentTime;
-      const noise = audioContext.createBufferSource();
-      const filter = audioContext.createBiquadFilter();
+      stopChime();
       const volume = audioContext.createGain();
-      noise.buffer = clickBuffer;
-      filter.type = "bandpass";
-      filter.frequency.value = action === "next" ? 1400 : 2100;
-      filter.Q.value = 0.7;
-      volume.gain.setValueAtTime(0.32, now);
-      volume.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-      noise.connect(filter).connect(volume).connect(audioContext.destination);
-      noise.start(now);
-      noise.onended = () => {
-        noise.disconnect();
-        filter.disconnect();
-        volume.disconnect();
-      };
+      volume.gain.value = 0.55;
+      volume.connect(audioContext.destination);
+      const chime = { volume, tones: new Set() };
+      activeChime = chime;
+      const notes = action === "next" ? [880, 1108.73, 1318.51] : [1318.51];
+      // Inharmonic partials give each note a clear, shimmering bell timbre.
+      const partials = [
+        { ratio: 1, gain: 0.12, decay: 0.95 },
+        { ratio: 2.756, gain: 0.035, decay: 0.5 },
+        { ratio: 5.404, gain: 0.008, decay: 0.28 },
+      ];
 
-      const tone = audioContext.createOscillator();
-      const envelope = audioContext.createGain();
-      tone.frequency.setValueAtTime(action === "next" ? 330 : 440, now);
-      tone.frequency.exponentialRampToValueAtTime(140, now + 0.08);
-      envelope.gain.setValueAtTime(0.045, now);
-      envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      tone.connect(envelope).connect(audioContext.destination);
-      tone.start(now);
-      tone.stop(now + 0.1);
-      tone.onended = () => {
-        tone.disconnect();
-        envelope.disconnect();
-      };
+      notes.forEach((frequency, noteIndex) => {
+        const start = now + noteIndex * 0.075;
+        for (const partial of partials) {
+          const tone = audioContext.createOscillator();
+          const envelope = audioContext.createGain();
+          tone.type = "sine";
+          tone.frequency.value = frequency * partial.ratio;
+          envelope.gain.setValueAtTime(0.0001, start);
+          envelope.gain.linearRampToValueAtTime(partial.gain, start + 0.004);
+          envelope.gain.exponentialRampToValueAtTime(0.0001, start + partial.decay);
+          tone.connect(envelope).connect(volume);
+          chime.tones.add(tone);
+          tone.onended = () => {
+            tone.disconnect();
+            envelope.disconnect();
+            chime.tones.delete(tone);
+            if (chime.tones.size === 0) {
+              volume.disconnect();
+              if (activeChime === chime) activeChime = null;
+            }
+          };
+          tone.start(start);
+          tone.stop(start + partial.decay + 0.02);
+        }
+      });
     } catch {
       soundEnabled = false;
       updateSoundButton();
@@ -164,8 +174,45 @@
     }
   }
 
-  function advance() {
+  function emitSparkles(event) {
+    if (reducedMotion.matches) return;
+
+    const bounds = nextButton.getBoundingClientRect();
+    const fromPointer = event && event.detail > 0;
+    const x = fromPointer ? event.clientX : bounds.left + bounds.width / 2;
+    const y = fromPointer ? event.clientY : bounds.top + bounds.height / 2;
+    const burst = document.createElement("span");
+    burst.className = "sparkle-burst";
+    burst.style.left = `${x}px`;
+    burst.style.top = `${y}px`;
+    const colors = ["#b2d550", "#d2ac4c", "#a99cdb"];
+
+    for (let index = 0; index < 18; index += 1) {
+      const sparkle = document.createElement("span");
+      sparkle.className = index % 3 === 0 ? "sparkle sparkle--dot" : "sparkle";
+      const angle = (index / 18) * Math.PI * 2 + Math.random() * 0.3;
+      const distance = 40 + Math.random() * 80;
+      const offsetX = Math.cos(angle) * distance;
+      const offsetY = Math.sin(angle) * distance - 25;
+      sparkle.style.setProperty("--sparkle-x", `${offsetX}px`);
+      sparkle.style.setProperty("--sparkle-y", `${offsetY}px`);
+      sparkle.style.setProperty("--sparkle-mid-x", `${offsetX * 0.25}px`);
+      sparkle.style.setProperty("--sparkle-mid-y", `${offsetY * 0.25}px`);
+      sparkle.style.setProperty("--sparkle-rotation", `${Math.random() * 240 - 120}deg`);
+      sparkle.style.setProperty("--sparkle-size", `${6 + Math.random() * 10}px`);
+      sparkle.style.setProperty("--sparkle-color", colors[index % colors.length]);
+      burst.append(sparkle);
+    }
+
+    // Bound the transient effect during rapid repeated taps.
+    if (sparkleLayer.childElementCount >= 6) sparkleLayer.firstElementChild.remove();
+    burst.addEventListener("animationend", () => burst.remove(), { once: true });
+    sparkleLayer.append(burst);
+  }
+
+  function advance(event) {
     showNext();
+    emitSparkles(event);
     void playSound();
   }
 
@@ -201,6 +248,7 @@
   soundButton.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     updateSoundButton();
+    if (!soundEnabled) stopChime();
     void playSound("toggle");
   });
 
@@ -238,6 +286,7 @@
   reducedMotion.addEventListener("change", () => {
     nameAnimation?.cancel();
     counterAnimation?.cancel();
+    sparkleLayer.replaceChildren();
   });
   updateSoundButton();
   shuffleDeck();
