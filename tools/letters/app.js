@@ -222,7 +222,7 @@
 
     for (let step = 0; step < previews.length; step += 1) {
       const preview = previews[step];
-      const duration = 62 + Math.round(Math.pow(step / previews.length, 2) * 92);
+      const duration = (62 + Math.round(Math.pow(step / previews.length, 2) * 92)) / 2;
       rollToLetter(preview, duration);
       await wait(duration);
     }
